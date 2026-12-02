@@ -106,15 +106,18 @@ body:has(dialog[open]) { overflow: hidden; }
 .detail-entry a { display: inline-block; margin-top: 8px; text-underline-offset: 4px; }
 
 @media (min-width: 900px) {
-  :root { --u: clamp(.8px, min(calc(100svh / 660), calc(100vw / 1020)), 2.2px); }
+  /* centered column, like a classic academic homepage */
+  :root { --col: min(100vw, 1000px); --u: clamp(.8px, min(calc(100svh / 660), calc(var(--col) / 1020)), 2.2px); }
   body { font-size: calc(16 * var(--u)); line-height: 1.45; }
   .profile {
-    min-height: 100svh;
-    padding: calc(20 * var(--u)) calc(24 * var(--u));
+    max-width: 1000px;
+    margin: 0 auto;
+    min-height: 0;
+    padding: calc(36 * var(--u)) calc(24 * var(--u));
     display: flex;
     flex-direction: column;
-    gap: calc(20 * var(--u));
-    justify-content: space-between;
+    gap: calc(24 * var(--u));
+    justify-content: flex-start;
   }
   .profile > * { flex: 0 0 auto; }
   .head-card { flex-wrap: nowrap; gap: calc(16 * var(--u)); min-height: calc(88 * var(--u)); }
