@@ -200,6 +200,16 @@ const CONTENT = {
       garage: { label: "Project Garage", lines: ["The Project Garage is southwest. This way!", "Each station inside is one of my projects, with its GitHub link.", "Here's the garage! Press E and the door rolls up. I'll wait here."] },
       lab: { label: "Research Lab", lines: ["The Research Lab is southeast. Follow me!", "Inside are my research papers, plus a hypergraph you can play with.", "We made it! Press E to go in. I'll be right here."] }
     },
+    /* "Just take the tour": the visitor is walked through every building in this order. */
+    fullTour: {
+      stops: {
+        garage: "My Project Garage. Every station is something I've built: applied AI, NLP retrieval, GraphRAG, agent-safety evaluation and quant research, each with its GitHub link.",
+        lab: "The Research Lab: my papers on hypergraphs and random discrete structures, plus my work experience in quant research, data science and research programming.",
+        library: "The Library holds my study notes, one shelf per subject: probability, statistical inference, time series and more.",
+        house: "And this is home! My cat, LEGO, manga, a music corner and a basketball hoop out back."
+      },
+      outro: "Thanks for taking the tour! Walk around on your own, or come chat with me at the plaza."
+    },
     waitLine: "Over here! Follow me.",
     byeLine: "Hope you liked it! I'll head back to the plaza. Come find me anytime."
   },

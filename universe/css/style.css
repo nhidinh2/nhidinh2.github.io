@@ -231,3 +231,22 @@ button.quest:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink)
 .say-bubble::after { content: ""; position: absolute; left: 50%; bottom: -11px; width: 14px; height: 14px; margin-left: -7px; background: #fff; border: solid var(--ink); border-width: 0 3px 3px 0; transform: rotate(45deg); }
 .say-bubble b { color: #e0559a; }
 .family-pic { display: block; width: 100%; border: 3px solid var(--ink); border-radius: 12px; margin-bottom: 10px; }
+
+/* "Just take the tour" */
+.start-choices { display: grid; gap: 16px; justify-items: center; }
+.start-tour { font-size: 19px; padding: 9px 22px; }
+.tour-card {
+  position: fixed; z-index: 7; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: min(460px, calc(100vw - 32px)); display: grid; gap: 8px; padding: 12px 14px 14px;
+  background: var(--card); color: var(--ink); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink);
+  -webkit-user-select: text; user-select: text;
+}
+.tour-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.tour-card h2 { margin: 0; font: 700 21px/1.15 var(--font-display); }
+.tour-card p { margin: 0; font-size: 15px; line-height: 1.45; }
+.tour-card .btn { font-size: 14px; padding: 6px 12px; box-shadow: 0 3px 0 var(--ink); }
+.tour-bar { height: 6px; border-radius: 999px; background: var(--chip); overflow: hidden; }
+.tour-bar i { display: block; height: 100%; width: 0; background: var(--go); }
+body.touring .hint, body.touring .interact, body.touring .touch { display: none !important; }
+body.touring .badge-pop { bottom: calc(250px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 760px) { body.touring .location { display: none; } }

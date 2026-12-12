@@ -210,13 +210,18 @@
       camPitch = Math.max(0.1, Math.min(1.25, camPitch + ((keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0)) * 1.2 * dt));
       if (joy.x || joy.y) { ix = joy.x; iz = -joy.y; }
     }
-    let dx = 0, dz = 0;
-    if (P.auto) {
+    // moving on your own ends the auto tour
+    if (AT.on && (ix || iz)) endAutoTour(AT.phase === "done" ? "" : "Tour ended. Explore on your own!");
+    let dx = 0, dz = 0, touring = false;
+    if (AT.on && AT.phase === "walk" && !panelOpen) {
+      const step = tourWalk(dt);
+      if (step) { [dx, dz] = step; touring = true; }
+    } else if (P.auto) {
       const tx = P.auto.x - P.pos.x, tz = P.auto.z - P.pos.z, d = Math.hypot(tx, tz);
       if (d < 0.35 || clock.elapsedTime > P.auto.until || ix || iz) P.auto = null;
       else { dx = (tx / d) * SPEED * 0.8 * dt; dz = (tz / d) * SPEED * 0.8 * dt; }
     }
-    if (!P.auto) {
+    if (!P.auto && !touring) {
       const len = Math.hypot(ix, iz);
       if (len > 0.05) {
         const k = Math.min(1, len); ix /= len; iz /= len;
@@ -227,8 +232,11 @@
     P.moving = Math.hypot(dx, dz) > 0.001;
     if (P.moving) {
       const feet = P.pos.y;
-      if (!blockedAt(P.pos.x + dx, P.pos.z, feet)) P.pos.x += dx;
-      if (!blockedAt(P.pos.x, P.pos.z + dz, feet)) P.pos.z += dz;
+      if (touring) { P.pos.x += dx; P.pos.z += dz; }   // straight through the open door, never snagging on the frame
+      else {
+        if (!blockedAt(P.pos.x + dx, P.pos.z, feet)) P.pos.x += dx;
+        if (!blockedAt(P.pos.x, P.pos.z + dz, feet)) P.pos.z += dz;
+      }
       P.yaw = lerpAngle(P.yaw, Math.atan2(dx, dz), Math.min(1, dt * 14));
     }
     // vertical
@@ -316,7 +324,8 @@
       }
       if (near < len) desired.copy(camTarget).addScaledVector(tmpV, Math.max(insideB ? 0.8 : 2, near));
     }
-    camPos.lerp(desired, slow ? k : 1);
+    camPos.lerp(desired, slow ? k : AT.on && !AT.cut ? 1 - Math.pow(0.01, dt) : 1);
+    AT.cut = false;
     camera.position.copy(camPos);
     camera.lookAt(camTarget);
     sky.position.copy(camera.position);
@@ -486,6 +495,101 @@
   }
   const marker = { sprite: null };
 
+  /* ---------------- auto tour: hops the visitor into each building, stop by stop ---------------- */
+  const TOUR_ORDER = ["garage", "lab", "library", "house"];
+  const TOUR_BUTTONS = {
+    garage: [["See all projects", "projects"]],
+    lab: [["Work experience", "experience"], ["Research papers", "papers"]],
+    library: [["Library directory", "libraryIndex"]],
+    house: [["About me", "intro"], ["What I'm working on", "current"]]
+  };
+  const TOUR_DWELL = 14, TOUR_PITCH = 0.4, TOUR_WALK = 6;
+  const AT = { on: false, i: -1, phase: "", until: 0, target: null, walked: 0 };
+  const tourText = () => (CONTENT.npc && CONTENT.npc.fullTour) || {};
+  function startAutoTour() {
+    if (!playing) return;
+    if (panelOpen) closePanel();
+    if (npc && npc.mode === "lead") walkHome();
+    P.auto = null;
+    AT.on = true; AT.i = -1;
+    document.body.classList.add("touring"); $("tourBtn").textContent = "Stop tour";
+    nextStop();
+  }
+  // a clear spot inside, on the line from the door, as deep in the room as possible so the camera has space behind you
+  function tourSpot(b) {
+    const x = b.inside.x;
+    for (const depth of [0.45, 0.4, 0.35, 0.3]) {
+      const z = b.frontZ - b.front * b.d * depth;
+      if (!blockedAt(x, z, 0.34)) return [x, z];
+    }
+    return [x, b.inside.z];
+  }
+  function nextStop() {
+    const id = TOUR_ORDER[AT.i + 1];
+    if (!id) return finishTour();
+    AT.i++;
+    const b = B(id), [x, z] = tourSpot(b), sx = b.outside.x, sz = b.outside.z + b.front * 2.5;
+    // teleport to the front of the building, facing it, with the camera behind you at eye level
+    P.pos.set(sx, groundAt(sx, sz, 0.34), sz); P.vy = 0;
+    camYaw = b.front > 0 ? 0 : Math.PI; P.yaw = camYaw + Math.PI; camPitch = TOUR_PITCH;
+    eff.yaw = camYaw; eff.pitch = camPitch; camTarget.set(sx, P.pos.y + 3, sz); AT.cut = true;   // cut straight there, no swoop
+    // ...then walk in through the door
+    AT.target = [x, z]; AT.walked = 0; AT.phase = "walk";
+    tourCard(`Stop ${AT.i + 1} of ${TOUR_ORDER.length}`, b.name, "", [["Skip ahead ▸", () => { P.pos.x = x; P.pos.z = z; arriveStop(); }]], false);
+  }
+  // stroll from the front step to the spot inside: ease in, then slow down on arrival
+  function tourWalk(dt) {
+    const tx = AT.target[0] - P.pos.x, tz = AT.target[1] - P.pos.z, d = Math.hypot(tx, tz);
+    if (d < 0.05) { arriveStop(); return null; }
+    const v = TOUR_WALK * Math.min(1, 0.3 + AT.walked / 2, 0.25 + d / 3), step = Math.min(d, v * dt);
+    AT.walked += step;
+    return [(tx / d) * step, (tz / d) * step];
+  }
+  function arriveStop() {
+    const id = TOUR_ORDER[AT.i], b = B(id), last = AT.i === TOUR_ORDER.length - 1;
+    AT.phase = "dwell"; AT.until = clock.elapsedTime + TOUR_DWELL;
+    beep(660, 0.06);
+    tourCard(`Stop ${AT.i + 1} of ${TOUR_ORDER.length}`, b.name, (tourText().stops || {})[id] || "", [
+      ...TOUR_BUTTONS[id].map(([label, action]) => [label, () => run(action)]),
+      [last ? "Finish tour ▸" : "Next stop ▸", nextStop, "go"]
+    ], true);
+  }
+  function finishTour() {
+    AT.phase = "done";
+    reward("full-tour", 100, 3);
+    // back to the front of town: the spawn pad in the plaza
+    P.pos.set(0, 0.32, 8.6); P.vy = 0; P.yaw = Math.PI; camYaw = 0; camPitch = TOUR_PITCH;
+    eff.yaw = camYaw; eff.pitch = camPitch; camTarget.set(0, 3.32, 8.6); AT.cut = true;
+    tourCard("Tour complete", "That's my whole town!", tourText().outro || "", [
+      ["Keep exploring", () => endAutoTour(), "go"],
+      ["Chat with Nhi", () => { endAutoTour(); run("npc"); }]
+    ], false);
+  }
+  function endAutoTour(msg) {
+    if (!AT.on) return;
+    AT.on = false; AT.phase = "";
+    $("tourCard").hidden = true; document.body.classList.remove("touring"); $("tourBtn").textContent = "Auto tour";
+    if (msg) toast(msg);
+  }
+  function tourCard(step, title, text, actions, bar) {
+    $("tourStep").textContent = step; $("tourTitle").textContent = title; $("tourText").textContent = text;
+    $("tourText").hidden = !text; $("tourBarWrap").hidden = !bar; $("tourBar").style.width = "0%";
+    const row = $("tourActions"); row.innerHTML = "";
+    actions.forEach(([label, fn, cls = "plain"]) => {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = `btn ${cls}`; btn.textContent = label; btn.onclick = fn;
+      row.appendChild(btn);
+    });
+    $("tourCard").hidden = false;
+  }
+  function updateAutoTour(dt) {
+    if (AT.phase !== "dwell") return;
+    if (panelOpen) AT.until += dt;   // reading a panel pauses the countdown
+    const left = AT.until - clock.elapsedTime;
+    $("tourBar").style.width = `${Math.max(0, Math.min(100, 100 - (left / TOUR_DWELL) * 100))}%`;
+    if (left <= 0) nextStop();
+  }
+
   function updateWorld(t, dt) {
     T.animated.forEach((f) => f(t, dt));
     // coins
@@ -569,7 +673,7 @@
       $("interactPrompt").hidden = !active;
       if (active) $("interactText").textContent = active.prompt;
     }
-    const showMarker = !!active && active.action !== "enter" && active.action !== "leave";
+    const showMarker = !!active && !AT.on && active.action !== "enter" && active.action !== "leave";
     marker.sprite.visible = showMarker;
     if (showMarker) marker.sprite.position.set(active.x, (active.minY || P.pos.y) + 8 + Math.sin(t * 4) * 0.15, active.z);
   }
@@ -769,6 +873,10 @@
           back: { label: "All research", action: "papers" } });
         break;
       }
+      case "experience": panel({
+        title: "Work experience", kicker: "Research Lab · career", color: "#14b8a6", light: true,
+        body: (CONTENT.experience || []).map((e) => `<div class="block"><b>${esc(e.role)}</b><span class="muted">${esc(e.company)} · ${esc(e.dates)}</span><span>${esc(e.summary)}</span>${e.skills && e.skills.length ? chips(e.skills) : ""}</div>`).join(""),
+        back: { label: "Research papers", action: "papers" } }); break;
       case "papers": {
         const root = panel({ title: "Research Lab", kicker: "Publications", color: "#14b8a6", light: true,
           body: `<div class="choices">${CONTENT.papers.map((p, i) => `<button class="btn plain paper-btn" type="button" data-i="${i}">${esc(p.title)}<small>${esc(p.venue)} · ${esc(p.year)}</small></button>`).join("")}</div>` });
@@ -808,8 +916,9 @@
         const root = panel({ title: "Chat with Nhi", kicker: "Achievement Plaza", color: "#8a5cf6", light: true,
           body: `${window.NhiChat.markup()}
             <p class="muted" style="margin:14px 0 8px">Want a tour? I'll walk you there:</p>
-            <div class="choices">${Object.entries(CONTENT.npc.tours).map(([id, tt]) => `<button class="btn go npc-tour" type="button" data-id="${id}">Take me to ${esc(tt.label)}</button>`).join("")}</div>` });
-        bindList(root, ".npc-tour", (el) => { closePanel(); startTour(el.dataset.id); });
+            <div class="choices"><button class="btn blue npc-full" type="button">Give me the full tour</button>${Object.entries(CONTENT.npc.tours).map(([id, tt]) => `<button class="btn go npc-tour" type="button" data-id="${id}">Take me to ${esc(tt.label)}</button>`).join("")}</div>` });
+        bindList(root, ".npc-tour", (el) => { closePanel(); endAutoTour(); startTour(el.dataset.id); });
+        bindList(root, ".npc-full", () => startAutoTour());
         root.querySelector(".card").classList.add("chat-card");
         disposePanel = window.NhiChat.mount(root);
         break;
@@ -903,6 +1012,7 @@
 
   addEventListener("keydown", (e) => {
     if (e.code === "Escape" && panelOpen) { closePanel(); return; }
+    if (e.code === "Escape" && AT.on) { endAutoTour(AT.phase === "done" ? "" : "Tour ended. Explore on your own!"); return; }
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if (e.code === "Tab" && panelOpen) {
       const focusable = [...$("panel").querySelectorAll('button:not(:disabled), a[href], input, textarea, [tabindex="0"]')];
@@ -922,6 +1032,8 @@
   $("jumpBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); jump(); });
   $("interactPrompt").onclick = interact;
   $("badgeBtn").onclick = () => run("badges");
+  $("tourBtn").onclick = () => (AT.on ? endAutoTour("Tour ended. Explore on your own!") : startAutoTour());
+  $("tourEnd").onclick = () => endAutoTour(AT.phase === "done" ? "" : "Tour ended. Explore on your own!");
   $("soundBtn").onclick = () => { soundOn = !soundOn; $("soundBtn").textContent = `Sound ${soundOn ? "on" : "off"}`; if (soundOn) beep(); };
 
   function startPlay() {
@@ -938,6 +1050,7 @@
     toast(spot ? `Welcome to ${B(spot).name}!` : "Welcome! Follow a path to any building.");
   }
   $("playBtn").onclick = startPlay;
+  $("tourStartBtn").onclick = () => { startPlay(); startAutoTour(); };
 
   /* ---------------- lobby card ---------------- */
   /* ---------------- boot ---------------- */
@@ -949,7 +1062,7 @@
   function loop() {
     requestAnimationFrame(loop);
     const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-    updatePlayer(dt); updateWorld(t, dt); updateCamera(dt, t);
+    updatePlayer(dt); updateAutoTour(dt); updateWorld(t, dt); updateCamera(dt, t);
     renderer.render(scene, camera);
   }
   async function boot() {
@@ -963,9 +1076,11 @@
     [T.cat && T.cat.heart, npc.bubble, marker.sprite].forEach((m) => m && (m.userData.managed = true));
     scene.traverse((o) => { if (o.isSprite && !o.userData.managed && o.parent !== player.group) labels.push(o); });
     document.body.classList.add("ready");
-    $("playBtn").disabled = false;
+    $("playBtn").disabled = false; $("tourStartBtn").disabled = false;
     if (DEBUG) window.__town = { T, P, S, player, npc, camera, scene, renderer, run, startPlay, teleport: (x, z, y = 0) => { P.pos.set(x, y, z); P.vy = 0; }, look: (yaw, pitch, dist) => { camYaw = yaw; if (pitch != null) camPitch = pitch; if (dist != null) camDist = dist; }, get inside() { return insideB && insideB.id; }, get active() { return active && active.id; } };
     loop();
+    // universe/#tour: one click from the profile drops you straight into the guided tour
+    if (location.hash === "#tour") { startPlay(); startAutoTour(); }
   }
   addEventListener("resize", resize);
   boot();

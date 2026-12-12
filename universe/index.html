@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=20261016-chat">
+  <link rel="stylesheet" href="css/style.css?v=20261212-smooth">
 </head>
 <body>
   <canvas id="game" tabindex="0" aria-label="Nhi's interactive portfolio town. WASD to move, Space to jump, E to interact, arrow keys to turn the camera, Escape to close panels."></canvas>
@@ -19,6 +19,7 @@
     <span class="pill"><span class="coin-ico" aria-hidden="true"></span><span id="coinCount">0 NhiCoins</span></span>
   </div>
   <div class="hud-tr">
+    <button class="btn go" id="tourBtn" type="button">Auto tour</button>
     <button class="btn blue" id="badgeBtn" type="button">Badges 0/9</button>
     <button class="btn plain sound" id="soundBtn" type="button">Sound on</button>
   </div>
@@ -26,6 +27,13 @@
   <div class="pill hint" id="hint">WASD move · Arrow keys turn the camera · Space jump · E interact · Scroll to zoom · Click things!</div>
   <button class="interact" id="interactPrompt" type="button" hidden><kbd>E</kbd><span id="interactText">Interact</span></button>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <section class="tour-card" id="tourCard" aria-live="polite" aria-label="Guided tour" hidden>
+    <div class="tour-top"><span class="eyebrow" id="tourStep"></span><button class="btn plain" id="tourEnd" type="button">End tour</button></div>
+    <h2 id="tourTitle"></h2>
+    <p id="tourText"></p>
+    <div class="tour-bar" id="tourBarWrap"><i id="tourBar"></i></div>
+    <div class="row" id="tourActions"></div>
+  </section>
   <div class="say-bubble" id="guideBubble" role="status" aria-live="polite" hidden></div>
   <div class="badge-pop" id="badgePop" role="status" aria-live="polite"></div>
 
@@ -33,17 +41,20 @@
   <button class="touch btn go" id="jumpBtn" type="button" aria-label="Jump">JUMP</button>
 
   <div class="overlay" id="start">
-    <button class="btn go big" id="playBtn" type="button" disabled>PLAY</button>
+    <div class="start-choices">
+      <button class="btn go big" id="playBtn" type="button" disabled>PLAY</button>
+      <button class="btn blue start-tour" id="tourStartBtn" type="button" disabled>Just take the tour</button>
+    </div>
   </div>
   <div class="overlay" id="panel" hidden></div>
 
   <noscript><p class="noscript">Nhi's Universe needs JavaScript. <a href="../">Visit the profile instead.</a></p></noscript>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="../js/content.js?v=20261025-random-pdf"></script>
+  <script src="../js/content.js?v=20261212-nointro"></script>
   <script src="js/vault-data.js?v=20261106-news"></script>
   <script src="js/kit.js?v=20261016-tuxedo"></script>
   <script src="js/world.js?v=20261106-news"></script>
   <script src="js/chat.js?v=20261016-conversational"></script>
-  <script src="js/game.js?v=20261106-scooter"></script>
+  <script src="js/game.js?v=20261212-home"></script>
 </body>
 </html>
