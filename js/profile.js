@@ -83,7 +83,7 @@
     return `<section class="detail-section"><h3>Teaching</h3>${CONTENT.teaching.map((t) => `<article class="detail-entry"><h4>${esc(t.school)}</h4><ul class="course-list">${t.courses.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></article>`).join("")}</section>`;
   }
   function projects() {
-    return `<section class="detail-section"><h3>Selected projects</h3>${CONTENT.projects.map((p) => `<article class="detail-entry"><h4>${esc(p.name || p.title)}</h4><p class="meta">${esc(p.tag)}</p><p>${esc(p.desc)}</p><p class="meta">${p.stack.map(esc).join(" · ")}</p>${externalLink(p.github, "View on GitHub")}${p.demo ? " · " + externalLink(p.demo, "Live dashboard") : ""}</article>`).join("")}</section>`;
+    return `<section class="detail-section"><h3>Selected projects</h3>${CONTENT.projects.map((p) => `<article class="detail-entry"><h4>${esc(p.name || p.title)}</h4><p class="meta">${esc(p.tag)}</p><p>${esc(p.desc)}</p>${p.stack.length ? `<p class="meta">${p.stack.map(esc).join(" · ")}</p>` : ""}${[p.github && externalLink(p.github, "View on GitHub"), p.demo && externalLink(p.demo, "Live dashboard")].filter(Boolean).join(" · ")}</article>`).join("")}</section>`;
   }
   function education() {
     return `<section class="detail-section"><h3>Education</h3>${CONTENT.education.map((e) => `<article class="detail-entry"><h4>${esc(e.full)}</h4><p>${esc(e.degree)}</p><p class="meta">${esc(e.years)}</p>${e.story ? `<p>${esc(e.story)}</p>` : ""}</article>`).join("")}</section>`;

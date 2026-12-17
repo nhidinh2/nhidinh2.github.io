@@ -32,8 +32,7 @@ const CONTENT = {
         { name: "NCSA", url: "https://www.ncsa.illinois.edu/people/" }
       ],
       research: [
-        "My research interests lie in theoretical computer science, particularly probabilistic combinatorics, randomized algorithms, and random discrete structures. My recent work studies algorithmic phase transitions for finding large independent sets in dense random hypergraphs.",
-        "Beyond theoretical research, I am also interested in machine learning, optimization, and their applications."
+        "I'm interested in probability, combinatorics, algorithms, and machine learning. My recent research focuses on algorithmic phase transitions in random hypergraphs. I also enjoy building things, from retrieval and forecasting systems to tools for evaluating AI."
       ],
       email: "nhidinh2@illinois.edu",
       /* Not shown on the homepage; the portfolio chat uses this list. */
@@ -97,11 +96,14 @@ const CONTENT = {
 
   projects: [
     /* `title` is the repo name the chat matches on; `name` is the homepage label. */
+    { title: "fall-2026-short-horizon-forecasting", name: "Price and Liquidity Forecasting", tag: "Erdős Institute · Selected as a top 5 project", color: "#8338ec",
+      desc: "Team project at the Erdős Institute, Fall 2026, selected as one of the top 5 projects. Forecast five-minute returns and bid-ask spread changes for 112 stocks from order book and trade data, using grouped cross-validation. Spread changes proved far more predictable than returns (R² 0.38 vs 0.07). I worked on the volatility and liquidity exploration, spread-widening classification, and model extensions.",
+      stack: ["Python", "XGBoost", "scikit-learn", "Order-Book Data", "Jupyter"], github: "https://github.com/Erdos-Projects/fall-2026-short-horizon-forecasting", demo: "" },
     { title: "NewsTrace", name: "News Retrieval System", tag: "Information Retrieval · NLP", color: "#ff4d6d",
       desc: "Built a system that groups news coverage by event, detects duplicate reporting, and links summaries to their sources. Evaluated search quality, memory use, and query speed on live news and a benchmark with 300 human relevance judgments.",
       stack: ["Python", "Sentence Transformers", "FastAPI", "Streamlit", "SQLite"], github: "https://github.com/nhidinh2/newTrace", demo: "" },
-    { title: "SpecShield", name: "AI Agent Security Monitor", tag: "AI Security · Research Prototype", color: "#ffb703",
-      desc: "Built a monitor that checks proposed AI agent actions against permissions, data flow, and user approvals. Tested prompt injection, legitimate actions blocked by mistake, and unreliable approval signals. Includes an offline demo, evaluation code, and research paper.",
+    { title: "SpecShield", name: "AI Agent Security Monitor", tag: "AI Security · Top submission, Global South AI Safety Hackathon 2026", color: "#ffb703",
+      desc: "A top-placed submission at the Global South AI Safety Hackathon 2026. Built a monitor that checks proposed AI agent actions against permissions, data flow, and user approvals. Tested prompt injection, legitimate actions blocked by mistake, and unreliable approval signals. Includes an offline demo, evaluation code, and research paper.",
       stack: ["Python", "AgentDojo", "Policy Engine", "Evaluation"], github: "https://github.com/nhidinh2/specshield", demo: "" },
     { title: "wave-length", name: "Order Book Price Modeling", tag: "Market Microstructure · Quantitative Research", color: "#2ec4b6",
       desc: "Built a research pipeline over 72.3 million order book events to study short-term price changes. Compared order flow and wave response models using rolling train and test periods. Simulated execution costs and queue position to distinguish predictive improvements from trading profitability.",
